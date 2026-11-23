@@ -3770,6 +3770,18 @@ function sifreKontrol() {
         .ak-kart .ak-cipler{display:flex;flex-wrap:wrap;gap:6px}
         .ak-kart .ak-cip{background:rgba(0,0,0,.2);border-radius:12px;padding:3px 9px;font-size:11px}
         .ak-kart .ak-pine{margin-top:8px}
+        /* (v21 · 23.11.2026) Bildirim kutusu — sağ üst, sayfayı durdurmaz */
+        #bildirim-alani{position:fixed;top:14px;right:14px;z-index:100000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+        .bld{pointer-events:auto;position:relative;overflow:hidden;width:330px;display:flex;gap:10px;align-items:flex-start;background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.14);border-left:4px solid #4ade80;border-radius:10px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:13px;color:#fff;font-family:inherit;animation:bldGir .2s ease-out}
+        .bld.sari{border-left-color:#FAF884}.bld.kirmizi{border-left-color:#f87171}
+        .bld .bld-ik{font-size:16px;line-height:1.2}
+        .bld .bld-m b{display:block;font-size:13px}.bld .bld-m span{display:block;color:#cbd5e1;font-size:12px;margin-top:1px}
+        .bld .bld-x{margin-left:auto;color:#94a3b8;cursor:pointer;padding-left:6px}
+        .bld .bld-cizgi{position:absolute;left:0;bottom:0;height:3px;background:#4ade80;width:100%}
+        .bld.sari .bld-ik{display:inline-block;animation:bldDon 1s linear infinite}
+        @keyframes bldGir{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+        @keyframes bldDon{to{transform:rotate(360deg)}}
+        @keyframes bldSure{from{width:100%}to{width:0}}
             #teknik-analiz-tab .ta-kkarar{padding:6px 8px;border-radius:6px;background:rgba(250,248,132,.08);border:1px solid rgba(250,248,132,.3);margin-bottom:6px;font-size:12.5px}
             #teknik-analiz-tab .ta-kkarar b{color:#FAF884}
             #teknik-analiz-tab .ta-kkarar{text-align:center}
@@ -8906,14 +8918,16 @@ async function saveNakitCekim() {
             `&not=${encodeURIComponent(not)}&_=${Date.now()}`;
         const result = await (await fetch(url, { method: 'GET', cache: 'no-store' })).json();
         if (result.status === 'success') {
-            alert(`✅ ${result.id} kaydedildi\n${hesap} nakit: ₺${formatNumber(result.once)} → ₺${formatNumber(result.sonra)}`);
+            // (v21) alert yerine bildirim; yalnız ilgili sayfalar
             closeNakitCekimModal();
-            setTimeout(() => loadAllData(), 1000);
+            bildirimGoster('yesil', `Nakit çıkış kaydedildi (${result.id})`,
+                `${hesap} nakit: ₺${formatNumber(result.once)} → ₺${formatNumber(result.sonra)}`);
+            hedefliYenile_(['viop', 'butce', 'ozet', 'dash', 'hareket'], 'Pozisyonlar, Bütçe ve Özet okunuyor');
         } else {
-            alert('❌ Hata: ' + result.message);
+            bildirimGoster('kirmizi', 'Kaydedilemedi', result.message || 'Sunucu hata döndürdü — kayıt yapılmadı');
         }
     } catch (error) {
-        alert('❌ Kaydetme hatası: ' + error.message);
+        bildirimGoster('kirmizi', 'Kaydedilemedi', error.message + ' — kayıt yapılmadı');
     } finally {
         btn.disabled = false; btn.textContent = 'Kaydet';
     }
@@ -15003,6 +15017,61 @@ function closeAnadoluHayatModal() {
     currentAnadoluRow = null;
 }
 
+// ==================== (v21 · 23.11.2026) BİLDİRİM + HEDEFLİ YENİLEME ====================
+// alert() sayfayı durduruyordu; kayıttan sonra 10 sayfanın tamamı okunuyordu. Artık:
+// bildirim (sağ üst) + yalnız ilgili sayfalar paralel okunur + 5 sn sonra formül gecikmesi için ikinci okuma.
+function bildirimGoster(tip, baslik, alt, sureMs) {
+    var alan = document.getElementById('bildirim-alani');
+    if (!alan) { alan = document.createElement('div'); alan.id = 'bildirim-alani'; document.body.appendChild(alan); }
+    var el = document.createElement('div');
+    el.className = 'bld' + (tip === 'sari' ? ' sari' : (tip === 'kirmizi' ? ' kirmizi' : ''));
+    var ik = tip === 'sari' ? '⟳' : (tip === 'kirmizi' ? '❌' : '✅');
+    el.innerHTML = '<span class="bld-ik">' + ik + '</span><div class="bld-m"><b></b><span></span></div>' +
+        (tip === 'sari' ? '' : '<span class="bld-x" title="Kapat">✕</span>');
+    el.querySelector('b').textContent = baslik || '';
+    el.querySelector('.bld-m span').textContent = alt || '';
+    var x = el.querySelector('.bld-x'); if (x) x.onclick = function () { bildirimKapat(el); };
+    if (tip !== 'sari' && tip !== 'kirmizi') {
+        var sure = sureMs || 4000;
+        var c = document.createElement('div'); c.className = 'bld-cizgi'; c.style.animation = 'bldSure ' + sure + 'ms linear forwards';
+        el.appendChild(c);
+        setTimeout(function () { bildirimKapat(el); }, sure);
+    }
+    alan.appendChild(el);
+    return el;
+}
+function bildirimKapat(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+
+var HEDEFLI_YUKLEYICILER_ = {
+    butce: function () { return loadBudgetData(); },
+    ozet: function () { return loadOzetSheetData(); },
+    dash: function () { return (typeof loadDashboardAnlikSatir === 'function') ? loadDashboardAnlikSatir() : null; },
+    viop: function () { return loadViopData(); },
+    hareket: function () { return (typeof loadNakitHareketData === 'function') ? loadNakitHareketData() : null; }
+};
+// sayfalar: ['butce','ozet',...]  · etiket: bildirimde görünen kısa açıklama
+async function hedefliYenile_(sayfalar, etiket) {
+    var calistir = async function () {
+        await Promise.all(sayfalar.map(function (k) { return HEDEFLI_YUKLEYICILER_[k] ? HEDEFLI_YUKLEYICILER_[k]() : null; }));
+        try { renderOzetTab(); } catch (e) { console.log('renderOzetTab:', e.message); }
+        try { updateLastUpdateTime(); } catch (e) { }
+    };
+    var b = bildirimGoster('sari', 'Güncelleniyor…', etiket || '');
+    try { await calistir(); } catch (e) { console.error('hedefliYenile_', e); }
+    bildirimKapat(b);
+    // Sheet formülleri (OZET/DASHBOARD) geç hesaplanırsa: 5 sn sonra sessiz ikinci okuma
+    setTimeout(function () { calistir().catch(function (e) { console.error('hedefliYenile_ 2.', e); }); }, 5000);
+}
+function anadoluHayatMevcut_() {
+    try {
+        for (var i = 0; i < (budgetData || []).length; i++) {
+            if (budgetData[i] && String(budgetData[i][0] || '').toUpperCase().indexOf('ANADOLU') !== -1) return parseNumberSmart(budgetData[i][1]);
+        }
+    } catch (e) { }
+    return null;
+}
+// ==================== BİLDİRİM + HEDEFLİ YENİLEME BİTİŞ ====================
+
 async function saveAnadoluHayat() {
     const input = document.getElementById('anadolu-tl-input');
     const value = input.value.trim();
@@ -15026,6 +15095,7 @@ async function saveAnadoluHayat() {
         // Apps Script URL (global değişken kullan)
         
         console.log('📤 ANADOLU HAYAT kaydediliyor:', numValue);
+        const eskiAH = anadoluHayatMevcut_(); // (v21) bildirimde eski → yeni
         
         const response = await fetch(`${APPS_SCRIPT_URL}?action=updateAnadoluHayat&value=${numValue}`, {
             method: 'GET'
@@ -15036,20 +15106,18 @@ async function saveAnadoluHayat() {
         console.log('📥 Sunucu yanıtı:', result);
         
         if (result.status === 'success') {
-            alert('✅ ANADOLU HAYAT EMEKLİLİK değeri güncellendi!\n\nYeni değer: ₺' + formatNumber(numValue));
+            // (v21) alert yerine bildirim; 10 sayfa yerine yalnız Bütçe + Özet + Dashboard
             closeAnadoluHayatModal();
-            
-            // Verileri yeniden yükle
-            setTimeout(() => {
-                loadAllData();
-            }, 1000);
+            bildirimGoster('yesil', 'ANADOLU HAYAT kaydedildi',
+                (eskiAH !== null ? '₺' + formatNumber(eskiAH) + ' → ' : '') + '₺' + formatNumber(numValue));
+            hedefliYenile_(['butce', 'ozet', 'dash'], 'Bütçe ve Özet okunuyor');
         } else {
-            alert('❌ Hata: ' + result.message);
+            bildirimGoster('kirmizi', 'Kaydedilemedi', result.message || 'Sunucu hata döndürdü — değer değişmedi');
         }
         
     } catch (error) {
         console.error('Kaydetme hatası:', error);
-        alert('❌ Kaydetme hatası: ' + error.message);
+        bildirimGoster('kirmizi', 'Kaydedilemedi', error.message + ' — değer değişmedi');
     }
 }
 
@@ -15519,9 +15587,11 @@ async function saveNakitData() {
     try {
         const response = await fetch(`${APPS_SCRIPT_URL}?action=updateNakitHucre&satir=${satir}&sutun=${sutun}&deger=${deger}&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
         const result = await response.json();
-        if (result.status !== 'success') { alert('❌ Hata: ' + result.message); return; }
-        await loadBudgetData();          // tablo + C15 toplam tazelenir
-        await loadOzetSheetData();       // ÖZET Nakit (OZET!Z2 = TOPLAM BÜTÇE C15)
+        if (result.status !== 'success') { bildirimGoster('kirmizi', 'Kaydedilemedi', (result.message || 'Sunucu hata döndürdü') + ' — değer değişmedi'); return; }
+        // (v21) bildirim + Bütçe/Özet/Dashboard paralel + 5 sn sonra ikinci okuma (formül gecikmesi)
+        const hesapAdi = (budgetData[satir - 1] && budgetData[satir - 1][0]) || ('Satır ' + satir);
+        bildirimGoster('yesil', 'Nakit kaydedildi', hesapAdi + ' · ' + NAKIT_PB[sutun].s + formatNumber(deger));
+        await hedefliYenile_(['butce', 'ozet', 'dash'], 'Bütçe ve Özet okunuyor');
         updateOzetTotalNakit();
         if (document.getElementById('nakit-hesap')) {
             document.getElementById('nakit-hesap').value = String(satir);
@@ -15530,7 +15600,7 @@ async function saveNakitData() {
         }
     } catch (error) {
         console.error('❌ Nakit kaydetme hatası:', error);
-        alert('❌ Kaydetme sırasında bir hata oluştu!\n\n' + error.message);
+        bildirimGoster('kirmizi', 'Kaydedilemedi', error.message + ' — değer değişmedi');
     }
 }
 

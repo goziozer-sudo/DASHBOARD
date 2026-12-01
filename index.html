@@ -1871,6 +1871,7 @@ function sifreKontrol() {
                 <!-- HABERLER BUTONU -->
                 <button onclick="toggleHaberlerPopup()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#FAF884;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:600;flex-shrink:0;transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">📋 Haberler</button>
                 <button onclick="toggleEkTakvimPopup()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#FAF884;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:600;flex-shrink:0;transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">📅 Takvim</button>
+
                 <!-- TEKNİK ANALİZ BUTONU -->
                 <!-- (13.11.2026) 🕯️ Teknik Analiz header butonu kaldırıldı — yerine 🕯️ TEKNİK ANALİZ sekmesi (yanıp sönme de sekmede). -->
 
@@ -21699,7 +21700,7 @@ document.addEventListener('click', function(e) {
 });
 </script>
 
-<!-- ===== EKONOMİK TAKVİM POP-UP (01.12.2026 · v2 mavi + 📅 Takvim düğmesi) ===== -->
+<!-- ===== EKONOMİK TAKVİM POP-UP (01.12.2026 · v3 mavi + 📅 Takvim düğmesi + önbellek) ===== -->
 <script>
 (function () {
     var ONEMLI = { NFP: 1, CPI: 1, TR_CPI: 1, FED: 1, TCMB: 1, ECB: 1, PCE: 1 };
@@ -21775,23 +21776,33 @@ document.addEventListener('click', function(e) {
         document.getElementById('ek-takvim-tamam').addEventListener('click', kapat_);
         document.getElementById('ek-takvim-x').addEventListener('click', kapat_);
     }
+    var onbellek_ = null; // sayfa açılırken çekilen takvim verisi (düğme anında açılsın diye)
     async function veriGetir_() {
         var resp = await fetch(APPS_SCRIPT_URL + '?action=ekonomikTakvim&_=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
         if (!resp.ok) return null;
         var js = await resp.json();
-        return (js.status === 'success' && js.data && Array.isArray(js.data.bugunOlaylar)) ? js.data : null;
+        var d = (js.status === 'success' && js.data && Array.isArray(js.data.bugunOlaylar)) ? js.data : null;
+        if (d) onbellek_ = d;
+        return d;
     }
-    // Otomatik: dashboard açılınca, bugün veri varsa ve "Bugün tekrar gösterme" işaretli değilse
+    // Otomatik: veri HER ZAMAN çekilir (önbellek); pop-up yalnız bugün veri varsa ve tik işaretli değilse çıkar
     async function otomatik_() {
-        if (gizliMi_()) return;
         try {
             var d = await veriGetir_();
-            if (d && d.bugunOlaylar.length && !document.getElementById('ek-takvim-popup')) goster_(d);
+            if (!gizliMi_() && d && d.bugunOlaylar.length && !document.getElementById('ek-takvim-popup')) goster_(d);
         } catch (e) { console.log('Ekonomik takvim okunamadı:', e); }
     }
-    // 📅 Takvim düğmesi: açıksa kapatır, kapalıysa açar (tik durumundan bağımsız)
+    // 📅 Takvim düğmesi: açıksa kapatır; kapalıysa önbellekten ANINDA açar, arka planda tazeler
     window.toggleEkTakvimPopup = async function () {
         if (document.getElementById('ek-takvim-popup')) { kapat_(); return; }
+        if (onbellek_) {
+            var eski = JSON.stringify(onbellek_);
+            goster_(onbellek_);
+            veriGetir_().then(function (d) {
+                if (d && document.getElementById('ek-takvim-popup') && JSON.stringify(d) !== eski) goster_(d);
+            }).catch(function () {});
+            return;
+        }
         try {
             var d = await veriGetir_();
             if (d) goster_(d);
@@ -21806,7 +21817,6 @@ document.addEventListener('click', function(e) {
 })();
 </script>
 </body>
-
                 <div id="news-detail-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; justify-content: center; align-items: center;">
                     <div style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); border-radius: 15px; padding: 30px; max-width: 700px; width: 90%; max-height: 80%; overflow-y: auto; position: relative;">
                         <button onclick="closeNewsDetail()" style="position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 24px; cursor: pointer; width: 35px; height: 35px; border-radius: 50%;">×</button>

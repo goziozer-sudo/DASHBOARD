@@ -21699,7 +21699,7 @@ document.addEventListener('click', function(e) {
 });
 </script>
 
-<!-- ===== EKONOMİK TAKVİM POP-UP (01.12.2026) ===== -->
+<!-- ===== EKONOMİK TAKVİM POP-UP (01.12.2026 · v2 mavi + 📅 Takvim düğmesi) ===== -->
 <script>
 (function () {
     var ONEMLI = { NFP: 1, CPI: 1, TR_CPI: 1, FED: 1, TCMB: 1, ECB: 1, PCE: 1 };
@@ -21724,63 +21724,84 @@ document.addEventListener('click', function(e) {
         if (o.gerceklesen !== '') {
             var neg = /^-/.test(o.surpriz);
             var sifir = o.surpriz === '' || /^-?0([.,]0+)?$/.test(o.surpriz);
-            var renk = sifir ? '#e5e7eb' : (neg ? '#fca5a5' : '#86efac');
+            var renk = sifir ? '#ffffff' : (neg ? '#fecaca' : '#bbf7d0');
             var ok = sifir ? '' : (neg ? '▼ ' : '▲ ');
-            sag = '<b style="color:' + renk + '">' + ok + esc_(birimli_(o.gerceklesen, o.birim)) + '</b> <span style="color:#9ca3af">(bkl ' + esc_(birimli_(o.beklenti, o.birim)) + ')</span>';
+            sag = '<b style="color:' + renk + '">' + ok + esc_(birimli_(o.gerceklesen, o.birim)) + '</b> <span style="color:#bfdbfe">(bkl ' + esc_(birimli_(o.beklenti, o.birim)) + ')</span>';
         } else {
-            sag = '<span style="color:#9ca3af">bkl</span> ' + esc_(birimli_(o.beklenti, o.birim)) + ' <span style="color:#9ca3af">· önc</span> ' + esc_(birimli_(o.onceki, o.birim));
+            sag = '<span style="color:#bfdbfe">bkl</span> ' + esc_(birimli_(o.beklenti, o.birim)) + ' <span style="color:#bfdbfe">· önc</span> ' + esc_(birimli_(o.onceki, o.birim));
         }
         return '<div style="display:grid;grid-template-columns:52px 36px minmax(0,1fr) auto;gap:10px;align-items:center;border-radius:10px;padding:10px 12px;' +
-            (vurgu ? 'background:#3a3416;border:1px solid #FAF884;' : 'background:#1f2937;border:1px solid transparent;') + '">' +
+            (vurgu ? 'background:rgba(250,248,132,0.16);border:1px solid #FAF884;' : 'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);') + '">' +
             '<div style="font-weight:700;' + (vurgu ? 'color:#FAF884' : '') + '">' + esc_(o.saat) + '</div>' +
-            '<div style="font-size:11px;font-weight:700;background:#111827;border-radius:6px;padding:3px 0;text-align:center">' + esc_(o.ulke === 'US' ? 'ABD' : (o.ulke === 'EU' ? 'AB' : o.ulke)) + '</div>' +
+            '<div style="font-size:11px;font-weight:700;background:rgba(255,255,255,0.14);border-radius:6px;padding:3px 0;text-align:center">' + esc_(o.ulke === 'US' ? 'ABD' : (o.ulke === 'EU' ? 'AB' : o.ulke)) + '</div>' +
             '<div style="' + (vurgu ? 'font-weight:700' : '') + '">' + esc_(o.olay) + '</div>' +
             '<div style="font-size:13px;text-align:right;white-space:nowrap">' + sag + '</div></div>';
     }
+    function kapat_() {
+        var w = document.getElementById('ek-takvim-popup');
+        if (!w) return;
+        var c = document.getElementById('ek-takvim-gizle');
+        try {
+            if (c && c.checked) localStorage.setItem(anahtar_(), '1');
+            else localStorage.removeItem(anahtar_());
+        } catch (e) {}
+        w.remove();
+    }
     function goster_(d) {
-        var eski = document.getElementById('ek-takvim-popup');
-        if (eski) eski.remove();
+        kapat_();
+        var olaylar = d.bugunOlaylar || [];
         var yak = (d.yaklasan || []).map(function (o) {
             return '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + esc_(o.olay) + '</span><b>' + esc_(kisaTarih_(o.tarih)) + ' · ' + esc_(o.saat) + '</b></div>';
         }).join('');
         var w = document.createElement('div');
         w.id = 'ek-takvim-popup';
-        w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,"Segoe UI",system-ui,sans-serif';
+        w.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:99999;width:480px;max-width:94vw;max-height:80vh;overflow:auto;background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.45);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;';
         w.innerHTML =
-            '<div style="width:100%;max-width:480px;max-height:90vh;overflow:auto;background:#111827;border:1px solid #374151;border-radius:14px;padding:20px;color:#e5e7eb;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)">' +
-              '<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:18px;font-weight:800">Bugün · ' + esc_(gunAdi_(d.bugun)) + '</div><div style="font-size:12px;color:#9ca3af">' + d.bugunOlaylar.length + ' veri</div></div>' +
-              '<div style="display:flex;flex-direction:column;gap:8px">' + d.bugunOlaylar.map(satir_).join('') + '</div>' +
-              (yak ? '<div style="border-top:1px solid #374151;padding-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13px"><div style="font-size:11px;color:#9ca3af;font-weight:600;letter-spacing:.05em">YAKLAŞAN</div>' + yak + '</div>' : '') +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:rgba(255,255,255,0.08);border-bottom:1px solid rgba(255,255,255,0.12)">' +
+              '<span style="font-size:12px;font-weight:700;color:#FAF884">📅 Ekonomik takvim — Bugün · ' + esc_(gunAdi_(d.bugun)) + ' · ' + olaylar.length + ' veri</span>' +
+              '<span id="ek-takvim-x" style="cursor:pointer;flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff">✕</span>' +
+            '</div>' +
+            '<div style="padding:16px;display:flex;flex-direction:column;gap:12px">' +
+              (olaylar.length
+                ? '<div style="display:flex;flex-direction:column;gap:8px">' + olaylar.map(satir_).join('') + '</div>'
+                : '<div style="font-size:13px;color:#dbeafe">Bugün önemli veri yok.</div>') +
+              (yak ? '<div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:rgba(255,255,255,0.03);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px"><div style="font-size:11px;color:#FAF884;font-weight:700;letter-spacing:.05em">YAKLAŞAN</div>' + yak + '</div>' : '') +
               '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">' +
-                '<label style="font-size:12px;color:#9ca3af;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="ek-takvim-gizle"> Bugün tekrar gösterme</label>' +
-                '<button id="ek-takvim-tamam" style="background:#FAF884;color:#111827;border:0;border-radius:8px;padding:10px 22px;font-weight:800;font-size:14px;min-height:44px;cursor:pointer">Tamam</button>' +
-              '</div></div>';
+                '<label style="font-size:12px;color:#dbeafe;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="ek-takvim-gizle"' + (gizliMi_() ? ' checked' : '') + '> Bugün tekrar gösterme</label>' +
+                '<button id="ek-takvim-tamam" style="background:#FAF884;color:#1e3a8a;border:0;border-radius:8px;padding:10px 22px;font-weight:800;font-size:14px;min-height:44px;cursor:pointer">Tamam</button>' +
+              '</div>' +
+            '</div>';
         document.body.appendChild(w);
-        function kapat_() {
-            var c = document.getElementById('ek-takvim-gizle');
-            if (c && c.checked) { try { localStorage.setItem(anahtar_(), '1'); } catch (e) {} }
-            w.remove();
-        }
         document.getElementById('ek-takvim-tamam').addEventListener('click', kapat_);
-        w.addEventListener('click', function (e) { if (e.target === w) kapat_(); });
+        document.getElementById('ek-takvim-x').addEventListener('click', kapat_);
     }
-    async function ekTakvimKontrol_() {
+    async function veriGetir_() {
+        var resp = await fetch(APPS_SCRIPT_URL + '?action=ekonomikTakvim&_=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
+        if (!resp.ok) return null;
+        var js = await resp.json();
+        return (js.status === 'success' && js.data && Array.isArray(js.data.bugunOlaylar)) ? js.data : null;
+    }
+    // Otomatik: dashboard açılınca, bugün veri varsa ve "Bugün tekrar gösterme" işaretli değilse
+    async function otomatik_() {
         if (gizliMi_()) return;
         try {
-            var resp = await fetch(APPS_SCRIPT_URL + '?action=ekonomikTakvim&_=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
-            if (!resp.ok) return;
-            var js = await resp.json();
-            if (js.status !== 'success' || !js.data || !Array.isArray(js.data.bugunOlaylar) || !js.data.bugunOlaylar.length) return;
-            goster_(js.data);
-        } catch (e) {
-            console.log('Ekonomik takvim okunamadı:', e);
-        }
+            var d = await veriGetir_();
+            if (d && d.bugunOlaylar.length && !document.getElementById('ek-takvim-popup')) goster_(d);
+        } catch (e) { console.log('Ekonomik takvim okunamadı:', e); }
     }
-    window.ekTakvimGoster = function () { try { localStorage.removeItem(anahtar_()); } catch (e) {} ekTakvimKontrol_(); };
+    // 📅 Takvim düğmesi: açıksa kapatır, kapalıysa açar (tik durumundan bağımsız)
+    window.toggleEkTakvimPopup = async function () {
+        if (document.getElementById('ek-takvim-popup')) { kapat_(); return; }
+        try {
+            var d = await veriGetir_();
+            if (d) goster_(d);
+        } catch (e) { console.log('Ekonomik takvim okunamadı:', e); }
+    };
+    window.ekTakvimGoster = window.toggleEkTakvimPopup;
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { setTimeout(ekTakvimKontrol_, 4000); });
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(otomatik_, 4000); });
     } else {
-        setTimeout(ekTakvimKontrol_, 4000);
+        setTimeout(otomatik_, 4000);
     }
 })();
 </script>
